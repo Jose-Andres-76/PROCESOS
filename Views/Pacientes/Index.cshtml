@@ -1,3 +1,71 @@
+@model Sigca.Models.PacientesIndexViewModel
 @{ ViewData["Title"] = "Pacientes"; }
-<h2>Pacientes</h2>
-<div class="todo">Pendiente: HU-03 Pacientes (responsable: Bryan).</div>
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">HU-03 · Recepción</p>
+        <h1>Pacientes</h1>
+        <p class="page-description">Registre pacientes y consulte sus datos de contacto.</p>
+    </div>
+</div>
+
+@if (TempData["Mensaje"] is string mensaje)
+{
+    <p role="status">@mensaje</p>
+}
+
+<div class="form-grid">
+    <section class="form-card" aria-labelledby="nuevo-paciente">
+        <h2 id="nuevo-paciente">Registrar paciente</h2>
+        <p>El nombre y el teléfono son obligatorios.</p>
+
+        <form asp-action="Crear" method="post">
+            <div asp-validation-summary="All" class="error"></div>
+            <label asp-for="Nombre">Nombre completo</label>
+            <input asp-for="Nombre" maxlength="120" required />
+            <span class="error" asp-validation-for="Nombre"></span>
+
+            <label asp-for="Telefono">Teléfono</label>
+            <input asp-for="Telefono" maxlength="30" required />
+            <span class="error" asp-validation-for="Telefono"></span>
+
+            <label asp-for="Email">Correo electrónico (opcional)</label>
+            <input asp-for="Email" type="email" maxlength="160" />
+            <span class="error" asp-validation-for="Email"></span>
+
+            <button class="primary" type="submit">Guardar paciente</button>
+        </form>
+    </section>
+
+    <section aria-labelledby="lista-pacientes">
+        <div class="section-heading">
+            <h2 id="lista-pacientes">Pacientes registrados</h2>
+            <span class="section-count">@Model.Pacientes.Count registro(s)</span>
+        </div>
+
+        @if (Model.Pacientes.Count == 0)
+        {
+            <div class="empty-state">Todavía no hay pacientes registrados.</div>
+        }
+        else
+        {
+            <div style="overflow-x:auto">
+                <table>
+                    <thead>
+                        <tr><th>Nombre</th><th>Teléfono</th><th>Correo</th></tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var paciente in Model.Pacientes)
+                    {
+                        <tr>
+                            <td>@paciente.Nombre</td>
+                            <td>@paciente.Telefono</td>
+                            <td>@(string.IsNullOrWhiteSpace(paciente.Email) ? "—" : paciente.Email)</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>

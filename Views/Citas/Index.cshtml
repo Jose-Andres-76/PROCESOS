@@ -1,3 +1,114 @@
+@model Sigca.Models.CitasIndexViewModel
 @{ ViewData["Title"] = "Citas"; }
-<h2>Citas</h2>
-<div class="todo">Pendiente: HU-04 Agendar cita (responsable: Bryan).</div>
+
+<div class="page-header">
+    <div>
+        <p class="eyebrow">HU-04 · Recepción</p>
+        <h1>Agendar cita</h1>
+        <p class="page-description">Consulte los espacios disponibles y reserve una cita de 30 minutos.</p>
+    </div>
+</div>
+
+@if (TempData["Mensaje"] is string mensaje)
+{
+    <p role="status">@mensaje</p>
+}
+
+<div class="form-grid">
+    <section class="form-card" aria-labelledby="consultar-disponibilidad">
+        <h2 id="consultar-disponibilidad">1. Consultar disponibilidad</h2>
+        <p>Seleccione un profesional y una fecha para ver sus horarios libres.</p>
+        <form asp-action="Index" method="get">
+            <label for="profesionalId">Profesional</label>
+            <select id="profesionalId" name="profesionalId" required>
+                <option value="">Seleccione un profesional</option>
+                @foreach (var profesional in Model.Profesionales)
+                {
+                    <option value="@profesional.Id" selected="@(Model.Formulario.ProfesionalId == profesional.Id)">@profesional.Nombre</option>
+                }
+            </select>
+
+            <label for="fecha">Fecha</label>
+            <input id="fecha" name="fecha" type="date" min="@DateTime.Today.ToString("yyyy-MM-dd")"
+                   value="@(Model.Formulario.Fecha?.ToString("yyyy-MM-dd"))" required />
+
+            <button class="primary" type="submit">Ver horarios disponibles</button>
+        </form>
+    </section>
+
+    <section class="form-card" aria-labelledby="crear-cita">
+        <h2 id="crear-cita">2. Reservar horario</h2>
+        @if (Model.Formulario.Fecha.HasValue && Model.Formulario.ProfesionalId > 0)
+        {
+            <form asp-action="Agendar" method="post">
+                <div asp-validation-summary="All" class="error"></div>
+                <input asp-for="Formulario.ProfesionalId" type="hidden" />
+                <input asp-for="Formulario.Fecha" type="hidden" />
+
+                <label asp-for="Formulario.PacienteId">Paciente</label>
+                <select asp-for="Formulario.PacienteId" required>
+                    <option value="">Seleccione un paciente</option>
+                    @foreach (var paciente in Model.Pacientes)
+                    {
+                        <option value="@paciente.Id">@paciente.Nombre</option>
+                    }
+                </select>
+
+                <label for="Formulario_HoraInicio">Hora disponible</label>
+                <select id="Formulario_HoraInicio" name="Formulario.HoraInicio" required>
+                    <option value="">Seleccione una hora</option>
+                    @foreach (var hora in Model.HorasDisponibles)
+                    {
+                        <option value="@hora.ToString(@"hh\:mm")">@hora.ToString(@"hh\:mm")</option>
+                    }
+                </select>
+                <span class="error" asp-validation-for="Formulario.HoraInicio"></span>
+
+                @if (Model.HorasDisponibles.Count == 0)
+                {
+                    <p class="error">No hay horarios disponibles para la fecha seleccionada.</p>
+                }
+
+                <button class="primary" type="submit" disabled="@(Model.HorasDisponibles.Count == 0)">Agendar cita</button>
+            </form>
+        }
+        else
+        {
+            <div class="empty-state">Primero consulte la disponibilidad de un profesional.</div>
+        }
+    </section>
+</div>
+
+<section aria-labelledby="citas-registradas">
+    <div class="section-heading">
+        <h2 id="citas-registradas">Citas registradas</h2>
+        <span class="section-count">Se muestran las últimas @Model.Citas.Count</span>
+    </div>
+
+    @if (Model.Citas.Count == 0)
+    {
+        <div class="empty-state">Todavía no hay citas registradas.</div>
+    }
+    else
+    {
+        <div style="overflow-x:auto">
+            <table>
+                <thead>
+                    <tr><th>Fecha</th><th>Hora</th><th>Paciente</th><th>Profesional</th><th>Estado</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var cita in Model.Citas)
+                {
+                    <tr>
+                        <td>@cita.Inicio.ToString("dd/MM/yyyy")</td>
+                        <td>@cita.Inicio.ToString("HH:mm") - @cita.Fin.ToString("HH:mm")</td>
+                        <td>@cita.Paciente?.Nombre</td>
+                        <td>@cita.Profesional?.Nombre</td>
+                        <td>@cita.Estado</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
